@@ -88,7 +88,7 @@
       },
       "export": {
         "title": "Export to Harmony NG",
-        "description": "Entities picked here become commands of a \"Home Assistant\" device on the Hub (\"<name>: <action>\"), usable from the remote's keys, screen buttons and activity steps. At most {max} entities. Needs Hub firmware with Home Assistant entities and the API transport.",
+        "description": "Entities picked here become commands of a \"Home Assistant\" device on the Hub, named after the entity and the action (\"Living lights: Toggle\"), usable from the remote's keys, screen buttons and activity steps. At most {max} entities. Needs Hub firmware with Home Assistant entities and the API transport.",
         "data": {
           "export_entities": "Entities"
         },

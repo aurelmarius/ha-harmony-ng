@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 from datetime import timedelta
+import json
+from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
@@ -364,3 +366,15 @@ async def test_options_mqtt_skips_export(hass: HomeAssistant) -> None:
         await hass.async_block_till_done(wait_background_tasks=True)
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert entry.options[CONF_EXPORT_ENTITIES] == ["light.living"]
+
+
+def test_export_strings_have_no_tags() -> None:
+    """Home Assistant's frontend reads `<word>` in a translation as a tag (UNCLOSED_TAG)."""
+    strings = json.loads(
+        (
+            Path(__file__).parent.parent / "custom_components/harmony_ng/translations/en.json"
+        ).read_text()
+    )
+    text = json.dumps(strings["options"])
+    assert "<" not in text
+    assert ">" not in text

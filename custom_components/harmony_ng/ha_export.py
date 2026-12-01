@@ -27,7 +27,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
 from homeassistant.helpers.debounce import Debouncer
 
-from .const import CONF_EXPORT_ENTITIES
+from .const import CONF_EXPORT_ENTITIES, TRANSPORT_API
 from .coordinator import HarmonyNgCoordinator
 from .pyharmonyng import CAP_HA_ENTITIES, HaCommandEvent, HarmonyNgError
 
@@ -205,9 +205,17 @@ class HaEntityExporter:
         return entities
 
     async def async_send_catalog(self) -> None:
-        """Send the catalog when the Hub supports it and the socket is up."""
+        """Send the catalog when the Hub supports it and the socket is up.
+
+        Only the API transport: the Hub sends the entities' commands back on the WebSocket,
+        so on MQTT there is nothing to send (the Hub may still report the capability there).
+        """
         transport = self._coordinator.transport
-        if not transport.connected or CAP_HA_ENTITIES not in transport.capabilities:
+        if (
+            transport.name != TRANSPORT_API
+            or not transport.connected
+            or CAP_HA_ENTITIES not in transport.capabilities
+        ):
             return
         catalog = self.catalog()
         try:

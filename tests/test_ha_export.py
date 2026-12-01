@@ -126,6 +126,20 @@ async def test_no_catalog_without_capability_or_socket(
     assert catalogs(fake_transport) == []
 
 
+async def test_no_catalog_on_mqtt(
+    hass: HomeAssistant,
+    exporting_entry: MockConfigEntry,
+    fake_transport: FakeTransport,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The Hub reports the capability over MQTT too; the commands need the WebSocket."""
+    with_capability(fake_transport)
+    fake_transport.name = TRANSPORT_MQTT
+    await setup(hass, exporting_entry)
+    assert catalogs(fake_transport) == []
+    assert "refused" not in caplog.text
+
+
 async def test_catalog_resent_on_reconnect_and_rename(
     hass: HomeAssistant, exporting_entry: MockConfigEntry, fake_transport: FakeTransport
 ) -> None:

@@ -24,6 +24,8 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.field_visibility import FieldCondition
 from homeassistant.helpers.selector import (
+    EntitySelector,
+    EntitySelectorConfig,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -34,6 +36,7 @@ from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from .const import (
     CONF_DEFAULT_ACTIVITY,
     CONF_DELAY_SECS,
+    CONF_EXPORT_ENTITIES,
     CONF_MQTT_BASE_TOPIC,
     CONF_TOKEN,
     CONF_TRANSPORT,
@@ -49,6 +52,7 @@ from .const import (
     TXT_NAME,
     TXT_TOPIC,
 )
+from .ha_export import CATALOG_MAX, EXPORT_DOMAINS
 from .pyharmonyng import (
     CAP_MQTT_V2,
     MIN_API_VERSION,
@@ -420,12 +424,22 @@ class HarmonyNgConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class HarmonyNgOptionsFlow(OptionsFlowWithReload):
-    """Default activity and inter-command delay, as the core integration offers."""
+    """Default activity and inter-command delay, then the entities exported to the Hub.
+
+    The export step shows on the API transport only: the Hub answers on the WebSocket.
+    """
+
+    def __init__(self) -> None:
+        """Start with no answers."""
+        self._options: dict[str, Any] = {}
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Show and store the options."""
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
+            self._options = {**self.config_entry.options, **user_input}
+            if self.config_entry.data.get(CONF_TRANSPORT, TRANSPORT_API) != TRANSPORT_API:
+                return self.async_create_entry(data=self._options)
+            return await self.async_step_export()
         options = self.config_entry.options
         activities = _activity_options(self.config_entry)
         schema = probatio.Schema(
@@ -446,6 +460,32 @@ class HarmonyNgOptionsFlow(OptionsFlowWithReload):
             }
         )
         return self.async_show_form(step_id="init", data_schema=schema)
+
+    async def async_step_export(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Pick the entities whose actions become commands of the Hub's Home Assistant device."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            entities = list(user_input.get(CONF_EXPORT_ENTITIES, []))
+            if len(entities) > CATALOG_MAX:
+                errors[CONF_EXPORT_ENTITIES] = "too_many_entities"
+            else:
+                return self.async_create_entry(
+                    data={**self._options, CONF_EXPORT_ENTITIES: entities}
+                )
+        schema = probatio.Schema(
+            {
+                probatio.Optional(
+                    CONF_EXPORT_ENTITIES,
+                    default=list(self.config_entry.options.get(CONF_EXPORT_ENTITIES, [])),
+                ): EntitySelector(EntitySelectorConfig(domain=list(EXPORT_DOMAINS), multiple=True)),
+            }
+        )
+        return self.async_show_form(
+            step_id="export",
+            data_schema=schema,
+            errors=errors,
+            description_placeholders={"max": str(CATALOG_MAX)},
+        )
 
 
 def _activity_options(entry: ConfigEntry) -> list[SelectOptionDict]:

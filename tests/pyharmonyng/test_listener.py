@@ -13,6 +13,7 @@ from custom_components.harmony_ng.pyharmonyng import (
     ActivityStateEvent,
     ButtonEvent,
     CommandAction,
+    HaCommandEvent,
     HarmonyNgApiError,
     HarmonyNgAuthError,
     HarmonyNgBusyError,
@@ -372,3 +373,29 @@ async def test_stop_without_start(hub: FakeHub, session: aiohttp.ClientSession) 
     listener, _ = make_listener(hub, session)
     await listener.stop()
     assert listener.connected is False
+
+
+async def test_ha_entities(
+    started: tuple[HarmonyNgListener, Recorder, Snapshot], hub: FakeHub
+) -> None:
+    """Capability ha_entities: the catalog, the Hub's command, the answer."""
+    listener, recorder, _ = started
+    hub.ack_fields = {"count": 1, "max": 64}
+    entities = [{"key": "light.living", "domain": "light", "name": "Living lights"}]
+    assert await listener.ha_catalog(entities) == 1
+    hub.ack_fields = {}
+    assert await listener.ha_catalog(entities) == 1
+    await hub.push(
+        {"type": "ha_command", "requestId": 3, "key": "light.living", "action": "toggle"}
+    )
+    event = await recorder.event()
+    assert isinstance(event, HaCommandEvent)
+    assert (event.request_id, event.key, event.action) == (3, "light.living", "toggle")
+    await listener.ha_command_result(3, True)
+    await listener.ha_command_result(4, False, "jammed")
+    assert [{k: v for k, v in a.items() if k != "msgId"} for a in hub.actions] == [
+        {"action": "ha_catalog", "entities": entities},
+        {"action": "ha_catalog", "entities": entities},
+        {"action": "ha_command_result", "requestId": 3, "ok": True},
+        {"action": "ha_command_result", "requestId": 4, "ok": False, "error": "jammed"},
+    ]

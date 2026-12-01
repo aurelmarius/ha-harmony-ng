@@ -294,6 +294,14 @@ class MqttTransport:
         """Start or stop infrared capture."""
         await self._command("ir_capture", enabled=enabled)
 
+    async def ha_catalog(self, entities: Sequence[Mapping[str, str]]) -> int:
+        """Exported entities need the WebSocket: the Hub sends their commands back on it."""
+        raise HarmonyNgUnsupportedError("Home Assistant entities need the API transport")
+
+    async def ha_command_result(self, request_id: int, ok: bool, error: str | None) -> None:
+        """Never called: the MQTT transport receives no `ha_command`."""
+        raise HarmonyNgUnsupportedError("Home Assistant entities need the API transport")
+
     # Internals
 
     async def _subscribe_all(self) -> None:

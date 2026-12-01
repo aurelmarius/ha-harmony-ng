@@ -23,6 +23,8 @@ CAP_MQTT_V2: Final = "mqtt_v2"
 CAP_LEGACY: Final = "legacy"
 CAP_UPDATE_STATE: Final = "update_state"
 """The update state in the hub object, pushed on change, and the `update_status` action."""
+CAP_HA_ENTITIES: Final = "ha_entities"
+"""Home Assistant entities on the Hub: `ha_catalog`, the `ha_command` event, `ha_command_result`."""
 
 ALL_CAPABILITIES: Final = frozenset(
     {
@@ -37,5 +39,6 @@ ALL_CAPABILITIES: Final = frozenset(
         CAP_MQTT_V2,
         CAP_LEGACY,
         CAP_UPDATE_STATE,
+        CAP_HA_ENTITIES,
     }
 )

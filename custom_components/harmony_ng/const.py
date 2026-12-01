@@ -36,6 +36,7 @@ CONF_DEFAULT_ACTIVITY: Final = "default_activity"
 CONF_DELAY_SECS: Final = "delay_secs"
 DEFAULT_DELAY_SECS: Final = 0.4
 PREVIOUS_ACTIVITY: Final = "previous"
+CONF_EXPORT_ENTITIES: Final = "export_entities"
 
 ZEROCONF_TYPE: Final = "_harmony-ng._tcp.local."
 TXT_ID: Final = "id"

@@ -6,7 +6,7 @@ transports raise the library's exceptions and feed the same event objects.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Protocol
 
 from custom_components.harmony_ng.pyharmonyng import (
@@ -116,3 +116,9 @@ class HarmonyNgTransport(Protocol):
 
     async def ir_capture(self, enabled: bool) -> None:
         """Start or stop infrared capture."""
+
+    async def ha_catalog(self, entities: Sequence[Mapping[str, str]]) -> int:
+        """Send the exported Home Assistant entities; return how many the Hub took."""
+
+    async def ha_command_result(self, request_id: int, ok: bool, error: str | None) -> None:
+        """Answer the Hub's `ha_command`."""

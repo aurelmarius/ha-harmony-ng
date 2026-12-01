@@ -31,6 +31,7 @@ from custom_components.harmony_ng.pyharmonyng import (
     HarmonyNgAuthError,
     HarmonyNgBusyError,
     HarmonyNgConnectionError,
+    HarmonyNgUnsupportedError,
     KeyAction,
     UpdateState,
 )
@@ -503,6 +504,11 @@ async def test_connect_requires_callbacks(hass: HomeAssistant) -> None:
     assert transport.capabilities == frozenset()
     with pytest.raises(RuntimeError, match="set_callbacks"):
         await transport.connect()
+    # Exported entities need the WebSocket
+    with pytest.raises(HarmonyNgUnsupportedError):
+        await transport.ha_catalog([])
+    with pytest.raises(HarmonyNgUnsupportedError):
+        await transport.ha_command_result(1, True, None)
 
 
 @pytest.mark.usefixtures("mqtt_mock")

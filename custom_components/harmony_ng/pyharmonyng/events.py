@@ -23,6 +23,7 @@ from .models import (
     _opt_bool,
     _opt_str,
     _opt_version,
+    _str,
     _update_state,
 )
 
@@ -117,6 +118,21 @@ class MqttStatusEvent(HubEvent):
     """Whether the Hub publishes Home Assistant MQTT discovery; None when not sent."""
 
 
+@dataclass(frozen=True, slots=True)
+class HaCommandEvent(HubEvent):
+    """The Hub asks Home Assistant to run an exported entity's action (capability `ha_entities`).
+
+    Sent only to the client that sent `ha_catalog`, outside the event bus (`seq` is 0).
+    Answer with `ha_command_result` and the same `request_id`.
+    """
+
+    request_id: int
+    key: str
+    """The entity id."""
+    action: str
+    """The action id of the entity's domain (`toggle`, `brightness_up`, `open`, ...)."""
+
+
 EVENT_ACTIVITY_STATE: Final = "activity_state"
 EVENT_ACTIVITY_PROGRESS: Final = "activity_progress"
 EVENT_CONFIG_CHANGED: Final = "config_changed"
@@ -127,6 +143,7 @@ EVENT_IR_RECEIVED: Final = "ir_received"
 EVENT_IR_CAPTURE: Final = "ir_capture"
 EVENT_MQTT_STATUS: Final = "mqtt_status"
 EVENT_UPDATE_STATE: Final = "update_state"
+EVENT_HA_COMMAND: Final = "ha_command"
 
 
 def _activity_state(header: HubEvent, data: JsonDict) -> HubEvent:
@@ -193,6 +210,17 @@ def _update_state_event(header: HubEvent, data: JsonDict) -> HubEvent:
     )
 
 
+def _ha_command(header: HubEvent, data: JsonDict) -> HubEvent:
+    return HaCommandEvent(
+        header.type,
+        header.seq,
+        header.ts,
+        request_id=_int(data, "requestId"),
+        key=_str(data, "key"),
+        action=_str(data, "action"),
+    )
+
+
 _PARSERS: Final[Mapping[str, Callable[[HubEvent, JsonDict], HubEvent]]] = {
     EVENT_ACTIVITY_STATE: _activity_state,
     EVENT_ACTIVITY_PROGRESS: _activity_progress,
@@ -204,6 +232,7 @@ _PARSERS: Final[Mapping[str, Callable[[HubEvent, JsonDict], HubEvent]]] = {
     EVENT_IR_CAPTURE: _ir_capture,
     EVENT_MQTT_STATUS: _mqtt_status,
     EVENT_UPDATE_STATE: _update_state_event,
+    EVENT_HA_COMMAND: _ha_command,
 }
 
 EVENT_TYPES: Final = frozenset(_PARSERS)

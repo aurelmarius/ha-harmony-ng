@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 
 import aiohttp
@@ -225,3 +225,17 @@ class ApiTransport:
             await self._listener.ir_capture(enabled)
             return
         await self._client.ir_capture(enabled)
+
+    async def ha_catalog(self, entities: Sequence[Mapping[str, str]]) -> int:
+        """Send the exported entities over the socket: the Hub sends their commands back on it."""
+        return await self._connected_listener().ha_catalog(entities)
+
+    async def ha_command_result(self, request_id: int, ok: bool, error: str | None) -> None:
+        """Answer the Hub's `ha_command` on the socket it came from."""
+        await self._connected_listener().ha_command_result(request_id, ok, error)
+
+    def _connected_listener(self) -> HarmonyNgListener:
+        listener = self._listener
+        if listener is None or not listener.connected:
+            raise HarmonyNgConnectionError("the WebSocket is not connected")
+        return listener

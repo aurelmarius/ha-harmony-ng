@@ -341,9 +341,16 @@ async def test_options_flow(hass: HomeAssistant, init_integration: MockConfigEnt
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], {CONF_DEFAULT_ACTIVITY: "Watch TV", CONF_DELAY_SECS: 0.2}
     )
+    # then the entities exported to the Hub (API transport), none picked
+    assert result["step_id"] == "export"
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {})
     await hass.async_block_till_done()
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert entry.options == {CONF_DEFAULT_ACTIVITY: "Watch TV", CONF_DELAY_SECS: 0.2}
+    assert entry.options == {
+        CONF_DEFAULT_ACTIVITY: "Watch TV",
+        CONF_DELAY_SECS: 0.2,
+        "export_entities": [],
+    }
 
 
 async def test_options_flow_without_runtime(

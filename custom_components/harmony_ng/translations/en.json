@@ -85,7 +85,20 @@
           "default_activity": "Activity started by remote.turn_on when none is given.",
           "delay_secs": "Seconds between the commands of one remote.send_command call."
         }
+      },
+      "export": {
+        "title": "Export to Harmony NG",
+        "description": "Entities picked here become commands of a \"Home Assistant\" device on the Hub (\"<name>: <action>\"), usable from the remote's keys, screen buttons and activity steps. At most {max} entities. Needs Hub firmware with Home Assistant entities and the API transport.",
+        "data": {
+          "export_entities": "Entities"
+        },
+        "data_description": {
+          "export_entities": "Lights, switches, input booleans, covers, fans, scenes, scripts, buttons, media players and locks."
+        }
       }
+    },
+    "error": {
+      "too_many_entities": "Pick at most {max} entities."
     }
   },
   "selector": {

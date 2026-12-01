@@ -9,6 +9,7 @@ from __future__ import annotations
 from .capabilities import (
     ALL_CAPABILITIES,
     CAP_EVENTS,
+    CAP_HA_ENTITIES,
     CAP_IR_CAPTURE,
     CAP_IR_RAW,
     CAP_LEGACY,
@@ -29,6 +30,7 @@ from .events import (
     BtStatusEvent,
     ButtonEvent,
     ConfigChangedEvent,
+    HaCommandEvent,
     HubEvent,
     IrCaptureEvent,
     IrReceivedEvent,
@@ -81,6 +83,7 @@ __version__ = "0.1.0"
 __all__ = [
     "ALL_CAPABILITIES",
     "CAP_EVENTS",
+    "CAP_HA_ENTITIES",
     "CAP_IR_CAPTURE",
     "CAP_IR_RAW",
     "CAP_LEGACY",
@@ -114,6 +117,7 @@ __all__ = [
     "CommandAction",
     "ConfigChangedEvent",
     "Device",
+    "HaCommandEvent",
     "HarmonyNgApiError",
     "HarmonyNgAuthError",
     "HarmonyNgBusyError",

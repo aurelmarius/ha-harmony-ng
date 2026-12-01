@@ -180,3 +180,24 @@ async def test_update_and_capture(client: MagicMock, listener: MagicMock) -> Non
     listener.connected = False
     await transport.ir_capture(False)
     client.ir_capture.assert_awaited_once_with(False)
+
+
+async def test_ha_entities_over_the_socket(client: MagicMock, listener: MagicMock) -> None:
+    """The catalog and the answers go over the WebSocket only: the Hub answers on it."""
+    transport = make_transport()
+    with pytest.raises(HarmonyNgConnectionError):
+        await transport.ha_catalog([])
+    transport.set_callbacks(
+        on_event=lambda _: None, on_connection=lambda _: None, on_snapshot=lambda _: None
+    )
+    await transport.connect()
+    listener.ha_catalog = AsyncMock(return_value=1)
+    listener.ha_command_result = AsyncMock()
+    entities = [{"key": "light.living", "domain": "light", "name": "Living"}]
+    assert await transport.ha_catalog(entities) == 1
+    await transport.ha_command_result(4, False, "jammed")
+    listener.ha_catalog.assert_awaited_once_with(entities)
+    listener.ha_command_result.assert_awaited_once_with(4, False, "jammed")
+    listener.connected = False
+    with pytest.raises(HarmonyNgConnectionError):
+        await transport.ha_command_result(5, True, None)

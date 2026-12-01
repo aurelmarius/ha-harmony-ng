@@ -10,6 +10,7 @@ from custom_components.harmony_ng.pyharmonyng import (
     BtStatusEvent,
     ButtonEvent,
     ConfigChangedEvent,
+    HaCommandEvent,
     IrReceivedEvent,
     MqttStatusEvent,
     RfStatusEvent,
@@ -100,7 +101,27 @@ def test_event_types_listed() -> None:
         "ir_capture",
         "mqtt_status",
         "update_state",
+        "ha_command",
     } == EVENT_TYPES
+
+
+def test_ha_command_event() -> None:
+    """Sent to the client that exported entities, outside the event bus (no seq)."""
+    frame = {
+        "type": "ha_command",
+        "requestId": 17,
+        "key": "light.living",
+        "action": "toggle",
+        "ts": 1767225600,
+    }
+    event = parse(frame)
+    assert isinstance(event, HaCommandEvent)
+    assert (event.seq, event.request_id, event.key, event.action) == (
+        0,
+        17,
+        "light.living",
+        "toggle",
+    )
 
 
 def test_mqtt_status_event() -> None:

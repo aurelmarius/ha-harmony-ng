@@ -38,6 +38,7 @@ from .pyharmonyng import (
     BtStatusEvent,
     ButtonEvent,
     ConfigChangedEvent,
+    HaCommandEvent,
     HarmonyNgAuthError,
     HarmonyNgConnectionError,
     HarmonyNgError,
@@ -66,6 +67,8 @@ REFETCH_COOLDOWN = 2.0
 
 type ButtonListener = Callable[[RemoteButton], None]
 type IrListener = Callable[[IrSignal], None]
+type HaCommandListener = Callable[[HaCommandEvent], None]
+type ReconnectListener = Callable[[], None]
 
 
 DEFAULT_REMOTE_NAME = "Harmony remote"
@@ -186,6 +189,8 @@ class HarmonyNgCoordinator(DataUpdateCoordinator[HubState]):
         self._last_activity_id: str | None = None
         self._button_listeners: dict[int, list[ButtonListener]] = {}
         self._ir_listeners: list[IrListener] = []
+        self._ha_command_listeners: list[HaCommandListener] = []
+        self._reconnect_listeners: list[ReconnectListener] = []
         self._discovery_checked = False
         self._ha_discovery: bool | None = None
         self._inventory_loaded = False
@@ -391,10 +396,37 @@ class HarmonyNgCoordinator(DataUpdateCoordinator[HubState]):
 
         return unsubscribe
 
+    @callback
+    def async_add_ha_command_listener(self, listener: HaCommandListener) -> Callable[[], None]:
+        """Subscribe to the Hub's commands for exported entities; returns the unsubscribe."""
+        self._ha_command_listeners.append(listener)
+
+        @callback
+        def unsubscribe() -> None:
+            self._ha_command_listeners.remove(listener)
+
+        return unsubscribe
+
+    @callback
+    def async_add_reconnect_listener(self, listener: ReconnectListener) -> Callable[[], None]:
+        """Subscribe to the push channel coming back; returns the unsubscribe callback."""
+        self._reconnect_listeners.append(listener)
+
+        @callback
+        def unsubscribe() -> None:
+            self._reconnect_listeners.remove(listener)
+
+        return unsubscribe
+
     # Transport callbacks
 
     @callback
     def _handle_event(self, event: HubEvent) -> None:
+        if isinstance(event, HaCommandEvent):
+            # A request for Home Assistant, not Hub state
+            for ha_listener in list(self._ha_command_listeners):
+                ha_listener(event)
+            return
         state = self.data or self._state
         if state is None:
             return
@@ -415,8 +447,12 @@ class HarmonyNgCoordinator(DataUpdateCoordinator[HubState]):
 
     @callback
     def _handle_connection(self, connected: bool) -> None:
+        if connected:
+            for reconnect_listener in list(self._reconnect_listeners):
+                reconnect_listener()
+            return
         state = self.data or self._state
-        if connected or state is None:
+        if state is None:
             return
         self._state = replace(state, connected=False)
         if self.data is not None:

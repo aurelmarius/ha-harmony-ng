@@ -23,6 +23,7 @@ from .const import (
     TRANSPORT_MQTT,
 )
 from .coordinator import HarmonyNgCoordinator
+from .ha_export import HaEntityExporter
 from .services import async_setup_services
 from .transport import HarmonyNgTransport
 from .transport.api import ApiTransport
@@ -36,6 +37,7 @@ class HarmonyNgData:
     """Runtime data of a config entry."""
 
     coordinator: HarmonyNgCoordinator
+    exporter: HaEntityExporter
 
 
 type HarmonyNgConfigEntry = ConfigEntry[HarmonyNgData]
@@ -68,7 +70,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: HarmonyNgConfigEntry) ->
     """
     coordinator = HarmonyNgCoordinator(hass, entry, build_transport(hass, entry))
     await coordinator.async_config_entry_first_refresh()
-    entry.runtime_data = HarmonyNgData(coordinator=coordinator)
+    exporter = HaEntityExporter(hass, entry, coordinator)
+    entry.runtime_data = HarmonyNgData(coordinator=coordinator, exporter=exporter)
 
     # The Hub device exists before any entity, so remotes can link to it by
     # registry id (via_device_id) and the coordinator can find it by identifier.
@@ -83,6 +86,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: HarmonyNgConfigEntry) ->
     coordinator.async_remove_stale()
     # From here on the coordinator refreshes it whenever the Hub reports a change
     coordinator.async_refresh_discovery_issue(coordinator.data.hub.ha_discovery)
+    # Entities exported to the Hub: the catalog now and after every reconnect, and the Hub's
+    # commands for them answered (firmware capability ha_entities, API transport)
+    exporter.async_start()
+    entry.async_on_unload(exporter.async_stop)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: HarmonyNgConfigEntry) -> None:

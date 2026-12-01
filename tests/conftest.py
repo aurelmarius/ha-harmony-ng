@@ -7,7 +7,7 @@ pytest-homeassistant.
 
 from __future__ import annotations
 
-from collections.abc import Generator, Sequence
+from collections.abc import Generator, Mapping, Sequence
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
@@ -162,6 +162,13 @@ class FakeTransport:
 
     async def ir_capture(self, enabled: bool) -> None:
         self._record("ir_capture", enabled)
+
+    async def ha_catalog(self, entities: Sequence[Mapping[str, str]]) -> int:
+        self._record("ha_catalog", [dict(e) for e in entities])
+        return len(entities)
+
+    async def ha_command_result(self, request_id: int, ok: bool, error: str | None) -> None:
+        self._record("ha_command_result", request_id, ok, error)
 
     # Test helpers
 

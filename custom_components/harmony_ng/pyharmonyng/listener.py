@@ -227,6 +227,22 @@ class HarmonyNgListener:
         """Start or stop infrared capture through the socket."""
         await self.send_action("ir_capture", enabled=enabled)
 
+    async def ha_catalog(self, entities: Sequence[Mapping[str, str]]) -> int:
+        """Send the exported Home Assistant entities; return how many the Hub took.
+
+        This client then receives the Hub's `ha_command` events (capability `ha_entities`).
+        """
+        reply = await self.send_action("ha_catalog", entities=list(entities))
+        count = reply.get("count")
+        return count if isinstance(count, int) else len(entities)
+
+    async def ha_command_result(self, request_id: int, ok: bool, error: str | None = None) -> None:
+        """Answer an `ha_command` event."""
+        fields: dict[str, Any] = {"requestId": request_id, "ok": ok}
+        if error:
+            fields["error"] = error
+        await self.send_action("ha_command_result", **fields)
+
     async def _connect(self) -> aiohttp.ClientWebSocketResponse:
         params = {"token": self._token} if self._token else None
         try:
